@@ -1,0 +1,1585 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseCheck EDU — Умная система контроля посещаемости</title>
+  
+  <!-- Шрифты: Plus Jakarta Sans + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Библиотека генерации QR-кодов -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    :root {
+      --bg-page: #F6F5F0;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #EFECE4;
+      --text-main: #18221E;
+      --text-muted: #5C6B64;
+      --primary: #0F5132;
+      --primary-hover: #0B3D25;
+      --primary-soft: #E3F1EA;
+      --accent: #D97706;
+      --accent-soft: #FEF3C7;
+      --danger: #B91C1C;
+      --danger-soft: #FEE2E2;
+      --info: #1D4ED8;
+      --info-soft: #DBEAFE;
+      --border: #DEDAD0;
+      --shadow-sm: 0 2px 8px rgba(24, 34, 30, 0.04);
+      --shadow-md: 0 10px 28px rgba(24, 34, 30, 0.07);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Верхняя панель */
+    header {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      padding: 14px 24px;
+    }
+
+    .header-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--primary);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.5px;
+      box-shadow: 0 4px 12px rgba(15, 81, 50, 0.25);
+    }
+
+    .brand-title h1 {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-badge {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      background: var(--primary-soft);
+      color: var(--primary);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .brand-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Панель времени и симулятора */
+    .clock-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      background: var(--bg-page);
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+    }
+
+    .live-time-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-right: 12px;
+      border-right: 1px solid var(--border);
+    }
+
+    .pulse-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #10B981;
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+    }
+
+    .clock-digits {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .period-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .period-pill.late {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .period-pill.break {
+      background: var(--info-soft);
+      color: var(--info);
+    }
+
+    .period-pill.ended {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .sim-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sim-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-right: 2px;
+    }
+
+    .sim-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .sim-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .sim-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    /* Навигация по вкладкам */
+    .nav-tabs {
+      max-width: 1360px;
+      margin: 20px auto 0;
+      padding: 0 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tab-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 10px 18px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+      border-color: #BDB7A8;
+    }
+
+    .tab-btn.active {
+      background: var(--text-main);
+      color: #fff;
+      border-color: var(--text-main);
+    }
+
+    /* Основной контейнер */
+    main {
+      max-width: 1360px;
+      margin: 20px auto 48px;
+      padding: 0 24px;
+    }
+
+    .grid-layout {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .grid-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card + .card {
+      margin-top: 22px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .card-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .card-desc {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* Фильтры групп */
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .filter-pill {
+      border: 1px solid var(--border);
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-pill:hover {
+      border-color: var(--primary);
+    }
+
+    .filter-pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    /* Поиск и список студентов */
+    .search-box {
+      position: relative;
+      margin-bottom: 14px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 12px 16px;
+      font-family: inherit;
+      font-size: 14px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-page);
+      color: var(--text-main);
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+      background: #fff;
+    }
+
+    .student-list {
+      max-height: 290px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: #FAF9F6;
+    }
+
+    .student-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 15px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    .student-item:last-child {
+      border-bottom: none;
+    }
+
+    .student-item:hover {
+      background: var(--primary-soft);
+    }
+
+    .student-item.selected {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .student-item.selected .student-meta {
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .student-name {
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .student-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .selected-box {
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .selected-info-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .selected-info-name {
+      font-size: 17px;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .selected-info-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Кнопки действий */
+    .btn {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 11px 18px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(15, 81, 50, 0.2);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-outline {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border-color: var(--border);
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      border-color: var(--text-main);
+      background: var(--bg-page);
+    }
+
+    .btn-sm {
+      font-size: 13px;
+      padding: 8px 13px;
+      border-radius: 9px;
+    }
+
+    /* Блок правил */
+    .rules-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 600px) {
+      .rules-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .rule-card {
+      padding: 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: #FAF9F6;
+    }
+
+    .rule-tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+    }
+
+    .rule-tag.green { background: var(--primary-soft); color: var(--primary); }
+    .rule-tag.amber { background: var(--accent-soft); color: var(--accent); }
+    .rule-tag.blue { background: var(--info-soft); color: var(--info); }
+    .rule-tag.red { background: var(--danger-soft); color: var(--danger); }
+
+    .rule-card p {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* QR-блок */
+    .qr-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 20px;
+      background: var(--bg-page);
+      border: 1px dashed #BDB7A8;
+      border-radius: var(--radius-lg);
+    }
+
+    #qrcode-box {
+      background: #FFFFFF;
+      padding: 16px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-md);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #qrcode-box img, #qrcode-box canvas {
+      display: block;
+    }
+
+    .token-badge {
+      margin-top: 14px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: var(--text-main);
+    }
+
+    .qr-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 16px;
+      width: 100%;
+    }
+
+    /* Расписание */
+    .schedule-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sched-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 15px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: #FAF9F6;
+      transition: all 0.15s ease;
+    }
+
+    .sched-row.active-pair {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      box-shadow: 0 2px 10px rgba(15, 81, 50, 0.1);
+    }
+
+    .sched-row.active-break {
+      background: var(--info-soft);
+      border-color: var(--info);
+    }
+
+    .sched-time {
+      font-weight: 700;
+      font-size: 13.5px;
+    }
+
+    .sched-name {
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .sched-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Метрики и Журнал */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 768px) {
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .stat-box {
+      padding: 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: #FAF9F6;
+    }
+
+    .stat-val {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      text-align: left;
+    }
+
+    th {
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .status-ontime {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .status-late {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .status-after {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    /* Уведомление Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--text-main);
+      color: #fff;
+      padding: 14px 20px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.2);
+      z-index: 200;
+      transform: translateY(120%);
+      opacity: 0;
+      transition: all 0.25s ease;
+      max-width: 380px;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* Модальное окно студента */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 34, 30, 0.6);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 150;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .phone-frame {
+      width: 100%;
+      max-width: 410px;
+      background: var(--bg-card);
+      border-radius: 28px;
+      border: 6px solid #18221E;
+      padding: 22px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35);
+      position: relative;
+    }
+
+    .phone-notch {
+      width: 90px;
+      height: 6px;
+      background: #DEDAD0;
+      border-radius: 999px;
+      margin: 0 auto 18px;
+    }
+
+    .hidden-section {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ВЕРХНЯЯ ПАНЕЛЬ -->
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo">PC</div>
+        <div class="brand-title">
+          <h1>PulseCheck EDU <span class="brand-badge">Live QR</span></h1>
+          <div class="brand-sub">Учебная смена: 08:00 – 13:15 • 3 потока (75 студентов)</div>
+        </div>
+      </div>
+
+      <div class="clock-bar">
+        <div class="live-time-box">
+          <span class="pulse-dot" id="clock-dot"></span>
+          <span class="clock-digits mono" id="clock-display">08:05:00</span>
+          <span class="period-pill" id="period-badge">1-я пара • Вовремя</span>
+        </div>
+
+        <div class="sim-controls">
+          <span class="sim-label">Тест времени:</span>
+          <button class="sim-btn" data-sim="live" onclick="setTimeMode('live', this)">Реальное</button>
+          <button class="sim-btn active" data-sim="08:05" onclick="setTimeMode('08:05', this)">08:05 (Вовремя)</button>
+          <button class="sim-btn" data-sim="08:25" onclick="setTimeMode('08:25', this)">08:25 (Опоздание)</button>
+          <button class="sim-btn" data-sim="09:40" onclick="setTimeMode('09:40', this)">09:40 (Перемена)</button>
+          <button class="sim-btn" data-sim="13:30" onclick="setTimeMode('13:30', this)">13:30 (Конец)</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ВКЛАДКИ НАВИГАЦИИ -->
+  <nav class="nav-tabs">
+    <button class="tab-btn active" onclick="switchView('all', this)">Обзор системы</button>
+    <button class="tab-btn" onclick="switchView('checkin', this)">Отметка студента</button>
+    <button class="tab-btn" onclick="switchView('qr', this)">QR-терминал</button>
+    <button class="tab-btn" onclick="switchView('log', this)">Журнал и отчёты</button>
+    <button class="tab-btn" onclick="switchView('schedule', this)">Расписание (08:00–13:15)</button>
+  </nav>
+
+  <!-- ОСНОВНОЙ КОНТЕНТ -->
+  <main>
+    <div class="grid-layout" id="main-grid">
+      
+      <!-- ЛЕВАЯ КОЛОНКА -->
+      <div id="left-col">
+        
+        <!-- КАРТОЧКА ОТМЕТКИ СТУДЕНТА -->
+        <section class="card" id="sec-checkin">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Регистрация присутствия студента</h2>
+              <p class="card-desc">Выберите группу, найдите свою фамилию в списке и подтвердите личный ID.</p>
+            </div>
+          </div>
+
+          <div class="pill-group" id="checkin-group-filters">
+            <button class="filter-pill active" onclick="filterCheckinGroup('ALL', this)">Все потоки (75)</button>
+            <button class="filter-pill" onclick="filterCheckinGroup('ИС-26-01', this)">ИС-26-01 (25)</button>
+            <button class="filter-pill" onclick="filterCheckinGroup('ИС-26-02', this)">ИС-26-02 (25)</button>
+            <button class="filter-pill" onclick="filterCheckinGroup('ИС-26-03', this)">ИС-26-03 (25)</button>
+          </div>
+
+          <div class="search-box">
+            <input type="text" id="student-search" class="search-input" placeholder="Поиск по ФИО или номеру студенческого ID..." oninput="renderStudentList()" />
+          </div>
+
+          <div class="student-list" id="student-list"></div>
+
+          <div class="selected-box">
+            <div>
+              <div class="selected-info-label">Выбранный студент</div>
+              <div class="selected-info-name" id="sel-name">— Не выбран —</div>
+              <div class="selected-info-sub mono" id="sel-meta">ID: — • Группа: —</div>
+            </div>
+            <button class="btn btn-primary" id="confirm-checkin-btn" disabled onclick="submitCheckin()">
+              Подтвердить явку
+            </button>
+          </div>
+        </section>
+
+        <!-- ПРАВИЛА ФИКСАЦИИ -->
+        <section class="card" id="sec-rules">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Алгоритм определения статуса</h2>
+              <p class="card-desc">Статус присваивается автоматически по времени сканирования.</p>
+            </div>
+          </div>
+
+          <div class="rules-grid">
+            <div class="rule-card">
+              <span class="rule-tag green">Вовремя</span>
+              <p>Отметка выполнена в течение первых <strong>10 минут</strong> после начала пары.</p>
+            </div>
+            <div class="rule-card">
+              <span class="rule-tag amber">Опоздание</span>
+              <p>Отметка выполнена спустя <strong>10 минут</strong> и более от начала занятия.</p>
+            </div>
+            <div class="rule-card">
+              <span class="rule-tag blue">Структура пар и перемен</span>
+              <p>Пара длится 90 мин (45 + 5 + 45). Перемены: <strong>10 мин</strong> после 1-й пары, <strong>20 мин</strong> после 2-й.</p>
+            </div>
+            <div class="rule-card">
+              <span class="rule-tag red">После 13:15</span>
+              <p>Отображается статус <strong>«Учебный день завершён»</strong>, но ручная регистрация остаётся доступной.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ЖУРНАЛ ПОСЕЩАЕМОСТИ -->
+        <section class="card" id="sec-log">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Журнал посещаемости</h2>
+              <p class="card-desc">Оперативная сводка по явке студентов и выгрузка ведомости.</p>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button class="btn btn-outline btn-sm" onclick="seedDemoRecords()">+ Демо-записи</button>
+              <button class="btn btn-outline btn-sm" onclick="clearRecords()">Очистить</button>
+              <button class="btn btn-primary btn-sm" onclick="exportCSV()">Скачать CSV</button>
+            </div>
+          </div>
+
+          <div class="pill-group" id="log-group-filters">
+            <button class="filter-pill active" onclick="filterLogGroup('ALL', this)">Все группы</button>
+            <button class="filter-pill" onclick="filterLogGroup('ИС-26-01', this)">ИС-26-01</button>
+            <button class="filter-pill" onclick="filterLogGroup('ИС-26-02', this)">ИС-26-02</button>
+            <button class="filter-pill" onclick="filterLogGroup('ИС-26-03', this)">ИС-26-03</button>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-val" id="stat-total">75</div>
+              <div class="stat-label">Всего студентов</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val" style="color:var(--primary)" id="stat-ontime">0</div>
+              <div class="stat-label">Пришли вовремя</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val" style="color:var(--accent)" id="stat-late">0</div>
+              <div class="stat-label">Опоздали</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val" id="stat-rate">0%</div>
+              <div class="stat-label">Общая явка</div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>ФИО студента</th>
+                  <th>Группа</th>
+                  <th>Пара</th>
+                  <th>Время</th>
+                  <th>Статус</th>
+                </tr>
+              </thead>
+              <tbody id="log-tbody">
+                <tr>
+                  <td colspan="6" style="text-align:center; color:var(--text-muted); padding:24px;">
+                    Записей пока нет. Отметьте студента слева или нажмите «+ Демо-записи».
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- ПРАВАЯ КОЛОНКА -->
+      <div id="right-col">
+        
+        <!-- QR-КОД ТЕРМИНАЛ -->
+        <section class="card" id="sec-qr">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Постоянный QR-код аудитории</h2>
+              <p class="card-desc">Выведите на проектор — студенты сканируют код камерой смартфона.</p>
+            </div>
+          </div>
+
+          <div class="qr-wrapper">
+            <div id="qrcode-box"></div>
+            <div class="token-badge mono" id="qr-token-label">Токен сессии: PC-2026-8492</div>
+            <p style="font-size:12.5px; color:var(--text-muted); margin-top:10px; max-width:300px;" id="qr-url-preview">
+              https://pulsecheck.edu/checkin?token=PC-2026-8492
+            </p>
+
+            <div class="qr-actions">
+              <button class="btn btn-outline btn-sm" onclick="refreshQRToken()">Обновить токен</button>
+              <button class="btn btn-outline btn-sm" onclick="downloadQRImage()">Скачать PNG</button>
+              <button class="btn btn-primary btn-sm" onclick="openStudentModal()">Открыть окно студента</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- РАСПИСАНИЕ ЗВОНКОВ -->
+        <section class="card" id="sec-schedule">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Расписание звонков (08:00 – 13:15)</h2>
+              <p class="card-desc">Текущий учебный интервал подсвечивается автоматически.</p>
+            </div>
+          </div>
+
+          <div class="schedule-list" id="schedule-list"></div>
+        </section>
+
+      </div>
+
+    </div>
+  </main>
+
+  <!-- МОДАЛЬНОЕ ОКНО: МОБИЛЬНЫЙ ЭКРАН СТУДЕНТА -->
+  <div class="modal-backdrop" id="student-modal" onclick="closeModalOutside(event)">
+    <div class="phone-frame">
+      <div class="phone-notch"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <div>
+          <span class="brand-badge">Мобильный портал</span>
+          <h3 style="font-size:18px; font-weight:800; margin-top:4px;">Быстрая отметка по QR</h3>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="closeStudentModal()">✕</button>
+      </div>
+
+      <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">
+        Активный токен: <strong class="mono" id="modal-token">PC-2026-8492</strong>
+      </p>
+
+      <input type="text" id="modal-search" class="search-input" placeholder="Введите вашу фамилию..." oninput="renderModalStudents()" style="margin-bottom:10px;" />
+
+      <div class="student-list" id="modal-student-list" style="max-height:220px; margin-bottom:14px;"></div>
+
+      <button class="btn btn-primary" style="width:100%;" id="modal-submit-btn" disabled onclick="submitModalCheckin()">
+        Отметиться на занятии
+      </button>
+    </div>
+  </div>
+
+  <!-- ВСПЛЫВАЮЩЕЕ УВЕДОМЛЕНИЕ -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ==========================================
+    // 1. БАЗА ДАННЫХ 75 СТУДЕНТОВ (3 ГРУППЫ ПО 25)
+    // ==========================================
+    const GROUPS = ['ИС-26-01', 'ИС-26-02', 'ИС-26-03'];
+
+    const FIRST_NAMES = [
+      'Алихан', 'Аружан', 'Нурислам', 'Айдана', 'Санжар',
+      'Мадина', 'Ерасыл', 'Диана', 'Темирлан', 'Камила',
+      'Арсен', 'Амина', 'Данияр', 'Жанель', 'Бекзат',
+      'Сабина', 'Ислам', 'Томирис', 'Алдияр', 'Дарина',
+      'Мирас', 'Айгерим', 'Нурсултан', 'Алина', 'Рамазан'
+    ];
+
+    const LAST_NAMES = [
+      'Ахметов', 'Серикова', 'Кайратов', 'Нурланова', 'Омаров',
+      'Сулейменова', 'Жаксылыков', 'Тлеубаева', 'Болатов', 'Ибраева',
+      'Касымов', 'Муратова', 'Садыков', 'Ермекова', 'Абдуллаев',
+      'Тулегенова', 'Байжанов', 'Калиева', 'Жумабаев', 'Смагулова',
+      'Амангельдиев', 'Досанова', 'Рахимов', 'Кенжебаева', 'Нургалиев'
+    ];
+
+    const STUDENTS = [];
+    let idCounter = 1001;
+
+    GROUPS.forEach((group, gIdx) => {
+      for (let i = 0; i < 25; i++) {
+        const fName = FIRST_NAMES[(i + gIdx * 3) % FIRST_NAMES.length];
+        const lName = LAST_NAMES[(i * 2 + gIdx) % LAST_NAMES.length];
+        STUDENTS.push({
+          id: `ST-${idCounter++}`,
+          name: `${lName} ${fName}`,
+          group: group
+        });
+      }
+    });
+
+    // ==========================================
+    // 2. РАСПИСАНИЕ (08:00 – 13:15)
+    // ==========================================
+    const SCHEDULE = [
+      { id: 'P1', type: 'pair', label: '1-я пара', detail: '45 мин + 5 мин перерыв + 45 мин', start: 8 * 60, end: 9 * 60 + 35 },
+      { id: 'B1', type: 'break', label: 'Перемена после 1-й пары', detail: '10 минут отдыха', start: 9 * 60 + 35, end: 9 * 60 + 45 },
+      { id: 'P2', type: 'pair', label: '2-я пара', detail: '45 мин + 5 мин перерыв + 45 мин', start: 9 * 60 + 45, end: 11 * 60 + 20 },
+      { id: 'B2', type: 'break', label: 'Большая перемена', detail: '20 минут отдыха', start: 11 * 60 + 20, end: 11 * 60 + 40 },
+      { id: 'P3', type: 'pair', label: '3-я пара', detail: '45 мин + 5 мин перерыв + 45 мин', start: 11 * 60 + 40, end: 13 * 60 + 15 }
+    ];
+
+    // ==========================================
+    // 3. СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+    // ==========================================
+    let timeMode = '08:05'; // По умолчанию для удобной демонстрации
+    let checkinGroupFilter = 'ALL';
+    let logGroupFilter = 'ALL';
+    let selectedStudentId = null;
+    let modalSelectedStudentId = null;
+    let currentToken = 'PC-2026-8492';
+    let attendanceRecords = [];
+
+    // ==========================================
+    // 4. ЛОГИКА ВРЕМЕНИ И СТАТУСОВ
+    // ==========================================
+    function getCurrentTimeObj() {
+      const now = new Date();
+      if (timeMode === 'live') {
+        return {
+          hours: now.getHours(),
+          minutes: now.getMinutes(),
+          seconds: now.getSeconds()
+        };
+      }
+      const [h, m] = timeMode.split(':').map(Number);
+      return {
+        hours: h,
+        minutes: m,
+        seconds: now.getSeconds()
+      };
+    }
+
+    function formatTime(t) {
+      const pad = n => String(n).padStart(2, '0');
+      return `${pad(t.hours)}:${pad(t.minutes)}:${pad(t.seconds)}`;
+    }
+
+    function evaluateTimeStatus(t) {
+      const totalMins = t.hours * 60 + t.minutes;
+
+      if (totalMins < 8 * 60) {
+        return {
+          code: 'before',
+          pairLabel: 'До начала занятий',
+          statusText: 'Вовремя',
+          badgeClass: 'period-pill',
+          statusClass: 'status-ontime'
+        };
+      }
+
+      if (totalMins > 13 * 60 + 15) {
+        return {
+          code: 'ended',
+          pairLabel: 'Учебный день завершён',
+          statusText: 'После 13:15',
+          badgeClass: 'period-pill ended',
+          statusClass: 'status-after'
+        };
+      }
+
+      for (const slot of SCHEDULE) {
+        if (totalMins >= slot.start && totalMins < slot.end) {
+          if (slot.type === 'break') {
+            return {
+              code: slot.id,
+              pairLabel: slot.label,
+              statusText: 'Вовремя (на следующую пару)',
+              badgeClass: 'period-pill break',
+              statusClass: 'status-ontime'
+            };
+          } else {
+            const diff = totalMins - slot.start;
+            const isLate = diff > 10;
+            return {
+              code: slot.id,
+              pairLabel: slot.label,
+              statusText: isLate ? 'Опоздание' : 'Вовремя',
+              badgeClass: isLate ? 'period-pill late' : 'period-pill',
+              statusClass: isLate ? 'status-late' : 'status-ontime'
+            };
+          }
+        }
+      }
+
+      return {
+        code: 'ended',
+        pairLabel: 'Учебный день завершён',
+        statusText: 'После 13:15',
+        badgeClass: 'period-pill ended',
+        statusClass: 'status-after'
+      };
+    }
+
+    function setTimeMode(mode, btn) {
+      timeMode = mode;
+      document.querySelectorAll('.sim-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      updateClockAndSchedule();
+    }
+
+    function updateClockAndSchedule() {
+      const t = getCurrentTimeObj();
+      const status = evaluateTimeStatus(t);
+
+      document.getElementById('clock-display').textContent = formatTime(t);
+      const badge = document.getElementById('period-badge');
+      badge.textContent = `${status.pairLabel} • ${status.statusText}`;
+      badge.className = status.badgeClass;
+
+      renderSchedule(status.code);
+    }
+
+    // ==========================================
+    // 5. ГЕНЕРАЦИЯ QR-КОДА (С РЕЗЕРВНЫМ CANVAS)
+    // ==========================================
+    function renderQRCode() {
+      const container = document.getElementById('qrcode-box');
+      container.innerHTML = '';
+      const url = `https://pulsecheck.edu/checkin?token=${currentToken}`;
+
+      document.getElementById('qr-token-label').textContent = `Токен сессии: ${currentToken}`;
+      document.getElementById('qr-url-preview').textContent = url;
+      document.getElementById('modal-token').textContent = currentToken;
+
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(container, {
+          text: url,
+          width: 190,
+          height: 190,
+          colorDark: '#18221E',
+          colorLight: '#FFFFFF',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } else {
+        // Резервная отрисовка QR-матрицы на Canvas, если CDN недоступен офлайн
+        const canvas = document.createElement('canvas');
+        canvas.width = 190;
+        canvas.height = 190;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, 190, 190);
+        ctx.fillStyle = '#18221E';
+
+        const size = 21;
+        const cell = Math.floor(170 / size);
+        const offset = 10;
+        let hash = 0;
+        for (let i = 0; i < url.length; i++) hash = ((hash << 5) - hash) + url.charCodeAt(i);
+
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            const inFinder = (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+            if (inFinder) {
+              const fr = r < 7 ? r : r - (size - 7);
+              const fc = c < 7 ? c : c - (size - 7);
+              if (fr === 0 || fr === 6 || fc === 0 || fc === 6 || (fr >= 2 && fr <= 4 && fc >= 2 && fc <= 4)) {
+                ctx.fillRect(offset + c * cell, offset + r * cell, cell, cell);
+              }
+            } else {
+              const bit = Math.abs(Math.sin(hash + r * 31 + c * 17)) > 0.48;
+              if (bit) ctx.fillRect(offset + c * cell, offset + r * cell, cell, cell);
+            }
+          }
+        }
+        container.appendChild(canvas);
+      }
+    }
+
+    function refreshQRToken() {
+      const rand = Math.floor(1000 + Math.random() * 9000);
+      currentToken = `PC-2026-${rand}`;
+      renderQRCode();
+      showToast(`Токен обновлён: ${currentToken}`);
+    }
+
+    function downloadQRImage() {
+      const container = document.getElementById('qrcode-box');
+      const canvas = container.querySelector('canvas');
+      const img = container.querySelector('img');
+      const link = document.createElement('a');
+      link.download = `QR_${currentToken}.png`;
+
+      if (canvas) {
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('QR-код сохранён в PNG');
+      } else if (img && img.src) {
+        link.href = img.src;
+        link.click();
+        showToast('QR-код сохранён в PNG');
+      }
+    }
+
+    // ==========================================
+    // 6. СПИСОК СТУДЕНТОВ И ОТМЕТКА ЯВКИ
+    // ==========================================
+    function filterCheckinGroup(group, btn) {
+      checkinGroupFilter = group;
+      document.querySelectorAll('#checkin-group-filters .filter-pill').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderStudentList();
+    }
+
+    function renderStudentList() {
+      const query = document.getElementById('student-search').value.trim().toLowerCase();
+      const listEl = document.getElementById('student-list');
+
+      const filtered = STUDENTS.filter(s => {
+        const matchGroup = checkinGroupFilter === 'ALL' || s.group === checkinGroupFilter;
+        const matchText = s.name.toLowerCase().includes(query) || s.id.toLowerCase().includes(query);
+        return matchGroup && matchText;
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div style="padding:18px; text-align:center; color:var(--text-muted); font-size:13.5px;">Студенты не найдены</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(s => `
+        <div class="student-item ${s.id === selectedStudentId ? 'selected' : ''}" onclick="selectStudent('${s.id}')">
+          <div>
+            <div class="student-name">${s.name}</div>
+            <div class="student-meta">${s.group}</div>
+          </div>
+          <div class="student-meta mono">${s.id}</div>
+        </div>
+      `).join('');
+    }
+
+    function selectStudent(id) {
+      selectedStudentId = id;
+      const st = STUDENTS.find(s => s.id === id);
+      if (st) {
+        document.getElementById('sel-name').textContent = st.name;
+        document.getElementById('sel-meta').textContent = `ID: ${st.id} • Группа: ${st.group}`;
+        document.getElementById('confirm-checkin-btn').disabled = false;
+      }
+      renderStudentList();
+    }
+
+    function registerAttendance(studentId) {
+      const st = STUDENTS.find(s => s.id === studentId);
+      if (!st) return;
+
+      const t = getCurrentTimeObj();
+      const evalRes = evaluateTimeStatus(t);
+      const timeStr = `${String(t.hours).padStart(2, '0')}:${String(t.minutes).padStart(2, '0')}`;
+
+      // Проверка дубликата за ту же пару
+      const duplicate = attendanceRecords.some(r => r.id === st.id && r.pairLabel === evalRes.pairLabel);
+      if (duplicate) {
+        showToast(`${st.name} уже отмечен(а) на интервале «${evalRes.pairLabel}»`);
+        return;
+      }
+
+      attendanceRecords.unshift({
+        id: st.id,
+        name: st.name,
+        group: st.group,
+        pairLabel: evalRes.pairLabel,
+        time: timeStr,
+        statusText: evalRes.statusText,
+        statusClass: evalRes.statusClass
+      });
+
+      renderLog();
+      showToast(`Отмечено: ${st.name} (${evalRes.statusText})`);
+    }
+
+    function submitCheckin() {
+      if (!selectedStudentId) return;
+      registerAttendance(selectedStudentId);
+    }
+
+    // ==========================================
+    // 7. МОДАЛЬНОЕ ОКНО СТУДЕНТА (ПОСЛЕ СКАНА QR)
+    // ==========================================
+    function openStudentModal() {
+      modalSelectedStudentId = null;
+      document.getElementById('modal-search').value = '';
+      document.getElementById('modal-submit-btn').disabled = true;
+      renderModalStudents();
+      document.getElementById('student-modal').classList.add('open');
+    }
+
+    function closeStudentModal() {
+      document.getElementById('student-modal').classList.remove('open');
+    }
+
+    function closeModalOutside(e) {
+      if (e.target.id === 'student-modal') closeStudentModal();
+    }
+
+    function renderModalStudents() {
+      const q = document.getElementById('modal-search').value.trim().toLowerCase();
+      const list = document.getElementById('modal-student-list');
+      const filtered = STUDENTS.filter(s => s.name.toLowerCase().includes(q) || s.group.toLowerCase().includes(q));
+
+      list.innerHTML = filtered.map(s => `
+        <div class="student-item ${s.id === modalSelectedStudentId ? 'selected' : ''}" onclick="selectModalStudent('${s.id}')">
+          <div>
+            <div class="student-name">${s.name}</div>
+            <div class="student-meta">${s.group}</div>
+          </div>
+          <div class="student-meta mono">${s.id}</div>
+        </div>
+      `).join('');
+    }
+
+    function selectModalStudent(id) {
+      modalSelectedStudentId = id;
+      document.getElementById('modal-submit-btn').disabled = false;
+      renderModalStudents();
+    }
+
+    function submitModalCheckin() {
+      if (!modalSelectedStudentId) return;
+      registerAttendance(modalSelectedStudentId);
+      closeStudentModal();
+    }
+
+    // ==========================================
+    // 8. ЖУРНАЛ, СТАТИСТИКА И ЭКСПОРТ CSV
+    // ==========================================
+    function filterLogGroup(group, btn) {
+      logGroupFilter = group;
+      document.querySelectorAll('#log-group-filters .filter-pill').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderLog();
+    }
+
+    function renderLog() {
+      const filtered = attendanceRecords.filter(r => logGroupFilter === 'ALL' || r.group === logGroupFilter);
+      const totalPool = logGroupFilter === 'ALL' ? 75 : 25;
+
+      const onTimeCount = filtered.filter(r => r.statusClass === 'status-ontime').length;
+      const lateCount = filtered.filter(r => r.statusClass === 'status-late').length;
+      const uniquePresent = new Set(filtered.map(r => r.id)).size;
+      const rate = Math.round((uniquePresent / totalPool) * 100);
+
+      document.getElementById('stat-total').textContent = totalPool;
+      document.getElementById('stat-ontime').textContent = onTimeCount;
+      document.getElementById('stat-late').textContent = lateCount;
+      document.getElementById('stat-rate').textContent = `${rate}%`;
+
+      const tbody = document.getElementById('log-tbody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" style="text-align:center; color:var(--text-muted); padding:24px;">
+              Записей для выбранного фильтра пока нет.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(r => `
+        <tr>
+          <td class="mono" style="font-weight:700;">${r.id}</td>
+          <td style="font-weight:700;">${r.name}</td>
+          <td>${r.group}</td>
+          <td>${r.pairLabel}</td>
+          <td class="mono">${r.time}</td>
+          <td><span class="status-badge ${r.statusClass}">${r.statusText}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    function seedDemoRecords() {
+      const sample = [
+        { idx: 0, time: '08:03', pair: '1-я пара', status: 'Вовремя', cls: 'status-ontime' },
+        { idx: 1, time: '08:06', pair: '1-я пара', status: 'Вовремя', cls: 'status-ontime' },
+        { idx: 26, time: '08:08', pair: '1-я пара', status: 'Вовремя', cls: 'status-ontime' },
+        { idx: 27, time: '08:19', pair: '1-я пара', status: 'Опоздание', cls: 'status-late' },
+        { idx: 51, time: '08:04', pair: '1-я пара', status: 'Вовремя', cls: 'status-ontime' },
+        { idx: 52, time: '08:24', pair: '1-я пара', status: 'Опоздание', cls: 'status-late' }
+      ];
+
+      sample.forEach(item => {
+        const st = STUDENTS[item.idx];
+        if (!attendanceRecords.some(r => r.id === st.id && r.pairLabel === item.pair)) {
+          attendanceRecords.push({
+            id: st.id,
+            name: st.name,
+            group: st.group,
+            pairLabel: item.pair,
+            time: item.time,
+            statusText: item.status,
+            statusClass: item.cls
+          });
+        }
+      });
+
+      renderLog();
+      showToast('Добавлены демонстрационные записи по трём группам');
+    }
+
+    function clearRecords() {
+      attendanceRecords = [];
+      renderLog();
+      showToast('Журнал посещаемости очищен');
+    }
+
+    function exportCSV() {
+      const filtered = attendanceRecords.filter(r => logGroupFilter === 'ALL' || r.group === logGroupFilter);
+      if (filtered.length === 0) {
+        showToast('Нет данных для экспорта в CSV');
+        return;
+      }
+
+      const headers = ['ID', 'ФИО студента', 'Группа', 'Пара', 'Время', 'Статус'];
+      const rows = filtered.map(r => [r.id, r.name, r.group, r.pairLabel, r.time, r.statusText]);
+
+      const csvContent = '\uFEFF' + [headers, ...rows]
+        .map(row => row.map(val => `"${String(val).replace(/"/g, '""')}"`).join(';'))
+        .join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `PulseCheck_Attendance_${logGroupFilter}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Файл CSV успешно скачан');
+    }
+
+    // ==========================================
+    // 9. РАСПИСАНИЕ И ВКЛАДКИ
+    // ==========================================
+    function renderSchedule(activeCode) {
+      const pad = n => String(n).padStart(2, '0');
+      const fmt = mins => `${pad(Math.floor(mins / 60))}:${pad(mins % 60)}`;
+
+      const listEl = document.getElementById('schedule-list');
+      listEl.innerHTML = SCHEDULE.map(slot => {
+        let activeCls = '';
+        if (slot.id === activeCode) {
+          activeCls = slot.type === 'pair' ? 'active-pair' : 'active-break';
+        }
+        return `
+          <div class="sched-row ${activeCls}">
+            <div>
+              <div class="sched-name">${slot.label}</div>
+              <div class="sched-sub">${slot.detail}</div>
+            </div>
+            <div class="sched-time mono">${fmt(slot.start)} – ${fmt(slot.end)}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function switchView(view, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+
+      const grid = document.getElementById('main-grid');
+      const leftCol = document.getElementById('left-col');
+      const rightCol = document.getElementById('right-col');
+
+      const secCheckin = document.getElementById('sec-checkin');
+      const secRules = document.getElementById('sec-rules');
+      const secLog = document.getElementById('sec-log');
+      const secQr = document.getElementById('sec-qr');
+      const secSchedule = document.getElementById('sec-schedule');
+
+      [leftCol, rightCol, secCheckin, secRules, secLog, secQr, secSchedule].forEach(el => {
+        el.classList.remove('hidden-section');
+      });
+
+      if (view === 'all') {
+        grid.style.gridTemplateColumns = '';
+        return;
+      }
+
+      grid.style.gridTemplateColumns = '1fr';
+
+      if (view === 'checkin') {
+        rightCol.classList.add('hidden-section');
+        secLog.classList.add('hidden-section');
+      } else if (view === 'qr') {
+        leftCol.classList.add('hidden-section');
+        secSchedule.classList.add('hidden-section');
+      } else if (view === 'log') {
+        rightCol.classList.add('hidden-section');
+        secCheckin.classList.add('hidden-section');
+        secRules.classList.add('hidden-section');
+      } else if (view === 'schedule') {
+        leftCol.classList.add('hidden-section');
+        secQr.classList.add('hidden-section');
+      }
+    }
+
+    // ==========================================
+    // 10. УВЕДОМЛЕНИЯ И ИНИЦИАЛИЗАЦИЯ
+    // ==========================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+    }
+
+    // Запуск при загрузке страницы
+    renderStudentList();
+    renderQRCode();
+    renderLog();
+    updateClockAndSchedule();
+    setInterval(updateClockAndSchedule, 1000);
+  </script>
+</body>
+</html>
