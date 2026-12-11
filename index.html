@@ -34,6 +34,7 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
 
     body {
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -45,12 +46,91 @@
 
     .mono { font-family: 'JetBrains Mono', monospace; }
 
+    /* Закреплённое меню в стиле учебных порталов с часами и иконкой языка */
+    .platonus-sticky-bar {
+      position: sticky;
+      top: 0;
+      z-index: 90;
+      background: var(--primary);
+      color: #FFFFFF;
+      border-bottom: 2px solid #093621;
+      padding: 9px 24px;
+      box-shadow: 0 4px 14px rgba(24, 34, 30, 0.14);
+    }
+
+    .platonus-bar-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .platonus-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .platonus-nav a {
+      color: #FFFFFF;
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.12);
+      transition: background 0.15s ease;
+    }
+
+    .platonus-nav a:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .platonus-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .platonus-clock {
+      background: rgba(0, 0, 0, 0.24);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lang-icon-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #FFFFFF;
+      color: var(--primary);
+      border: none;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+
+    .lang-icon-btn:hover {
+      background: #EFF7F2;
+    }
+
     header {
       background: var(--bg-card);
       border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      z-index: 50;
       padding: 14px 24px;
     }
 
@@ -310,6 +390,18 @@
     .status-late { background: var(--accent-soft); color: var(--accent); }
     .status-after { background: var(--danger-soft); color: var(--danger); }
 
+    /* Блок двух вопросов */
+    .quiz-item {
+      padding: 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: #FAF9F6;
+      margin-bottom: 12px;
+    }
+    .quiz-q { font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+    .quiz-opt { display: block; font-size: 13.5px; margin: 5px 0; cursor: pointer; }
+    .quiz-feedback { margin-top: 10px; font-size: 13.5px; font-weight: 700; color: var(--primary); }
+
     .mobile-portal {
       display: none;
       max-width: 480px;
@@ -354,13 +446,40 @@
 <body>
 
   <div id="teacher-app">
+    <!-- ЗАКРЕПЛЁННОЕ МЕНЮ С ЧАСАМИ И ИКОНКОЙ ЯЗЫКА -->
+    <nav class="platonus-sticky-bar">
+      <div class="platonus-bar-inner">
+        <div class="platonus-nav">
+          <a href="#sec-log" id="pnav-log">Журнал</a>
+          <a href="#sec-manual" id="pnav-manual">Отметка</a>
+          <a href="#sec-qr" id="pnav-qr">QR-код</a>
+          <a href="#sec-schedule" id="pnav-sched">Расписание</a>
+          <a href="#sec-quiz" id="pnav-quiz">Вопросы (2)</a>
+        </div>
+
+        <div class="platonus-right">
+          <div class="platonus-clock">
+            <span>🕒</span>
+            <span class="mono" id="sticky-clock">00:00:00</span>
+            <span>•</span>
+            <span id="sticky-period">1-я пара • Вовремя</span>
+          </div>
+
+          <button class="lang-icon-btn" id="lang-btn-top" onclick="toggleLang()" title="РУС / ҚАЗ">
+            <span>🌐</span>
+            <span id="lang-label-top">РУС → ҚАЗ</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+
     <header>
       <div class="header-inner">
         <div class="brand">
           <div class="brand-logo">PC</div>
           <div class="brand-title">
-            <h1>PulseCheck EDU <span class="brand-badge">GitHub Pages</span></h1>
-            <div class="brand-sub">Смена 08:00 – 13:15 • Локальное хранилище браузера</div>
+            <h1>PulseCheck EDU <span class="brand-badge" id="t-badge">GitHub Pages</span></h1>
+            <div class="brand-sub" id="t-sub">Смена 08:00 – 13:15 • Локальное хранилище браузера</div>
           </div>
         </div>
 
@@ -372,11 +491,11 @@
           </div>
 
           <div class="sim-controls">
-            <span class="sim-label">Время:</span>
-            <button class="sim-btn" data-sim="live" onclick="setTimeMode('live')">Реальное</button>
+            <span class="sim-label" id="t-time-label">Время:</span>
+            <button class="sim-btn" data-sim="live" id="sim-live" onclick="setTimeMode('live')">Реальное</button>
             <button class="sim-btn active" data-sim="08:05" onclick="setTimeMode('08:05')">08:05</button>
-            <button class="sim-btn" data-sim="08:25" onclick="setTimeMode('08:25')">08:25 (Опозд.)</button>
-            <button class="sim-btn" data-sim="09:40" onclick="setTimeMode('09:40')">09:40 (Перемена)</button>
+            <button class="sim-btn" data-sim="08:25" id="sim-late" onclick="setTimeMode('08:25')">08:25 (Опозд.)</button>
+            <button class="sim-btn" data-sim="09:40" id="sim-break" onclick="setTimeMode('09:40')">09:40 (Перемена)</button>
             <button class="sim-btn" data-sim="13:30" onclick="setTimeMode('13:30')">13:30</button>
           </div>
         </div>
@@ -386,21 +505,21 @@
     <main>
       <div class="grid-layout">
         <div>
-          <section class="card">
+          <section class="card" id="sec-log">
             <div class="card-header">
               <div>
-                <h2 class="card-title">Журнал посещаемости</h2>
-                <p class="card-desc">Сохраняется в localStorage этого браузера; при открытии в другой вкладке обновляется сразу.</p>
+                <h2 class="card-title" id="t-log-title">Журнал посещаемости</h2>
+                <p class="card-desc" id="t-log-desc">Сохраняется в localStorage этого браузера; при открытии в другой вкладке обновляется сразу.</p>
               </div>
               <div style="display:flex; flex-wrap:wrap; gap:8px;">
-                <button class="btn btn-outline btn-sm" onclick="seedDemoRecords()">+ Демо</button>
-                <button class="btn btn-outline btn-sm" onclick="clearRecords()">Очистить</button>
-                <button class="btn btn-primary btn-sm" onclick="exportCSV()">Скачать CSV</button>
+                <button class="btn btn-outline btn-sm" id="t-btn-demo" onclick="seedDemoRecords()">+ Демо</button>
+                <button class="btn btn-outline btn-sm" id="t-btn-clear" onclick="clearRecords()">Очистить</button>
+                <button class="btn btn-primary btn-sm" id="t-btn-csv" onclick="exportCSV()">Скачать CSV</button>
               </div>
             </div>
 
             <div class="pill-group" id="log-group-filters">
-              <button class="filter-pill active" onclick="filterLogGroup('ALL', this)">Все группы (75)</button>
+              <button class="filter-pill active" id="flt-all" onclick="filterLogGroup('ALL', this)">Все группы (75)</button>
               <button class="filter-pill" onclick="filterLogGroup('ИС-26-01', this)">ИС-26-01</button>
               <button class="filter-pill" onclick="filterLogGroup('ИС-26-02', this)">ИС-26-02</button>
               <button class="filter-pill" onclick="filterLogGroup('ИС-26-03', this)">ИС-26-03</button>
@@ -409,19 +528,19 @@
             <div class="stats-grid">
               <div class="stat-box">
                 <div class="stat-val" id="stat-total">75</div>
-                <div class="stat-label">Всего студентов</div>
+                <div class="stat-label" id="t-stat-total">Всего студентов</div>
               </div>
               <div class="stat-box">
                 <div class="stat-val" style="color:var(--primary)" id="stat-ontime">0</div>
-                <div class="stat-label">Вовремя</div>
+                <div class="stat-label" id="t-stat-ontime">Вовремя</div>
               </div>
               <div class="stat-box">
                 <div class="stat-val" style="color:var(--accent)" id="stat-late">0</div>
-                <div class="stat-label">Опоздали</div>
+                <div class="stat-label" id="t-stat-late">Опоздали</div>
               </div>
               <div class="stat-box">
                 <div class="stat-val" id="stat-rate">0%</div>
-                <div class="stat-label">Явка</div>
+                <div class="stat-label" id="t-stat-rate">Явка</div>
               </div>
             </div>
 
@@ -429,12 +548,12 @@
               <table>
                 <thead>
                   <tr>
-                    <th>ID</th>
-                    <th>ФИО студента</th>
-                    <th>Группа</th>
-                    <th>Пара</th>
-                    <th>Время</th>
-                    <th>Статус</th>
+                    <th id="th-id">ID</th>
+                    <th id="th-name">ФИО студента</th>
+                    <th id="th-group">Группа</th>
+                    <th id="th-pair">Пара</th>
+                    <th id="th-time">Время</th>
+                    <th id="th-status">Статус</th>
                   </tr>
                 </thead>
                 <tbody id="log-tbody"></tbody>
@@ -442,11 +561,11 @@
             </div>
           </section>
 
-          <section class="card">
+          <section class="card" id="sec-manual">
             <div class="card-header">
               <div>
-                <h2 class="card-title">Отметка студента</h2>
-                <p class="card-desc">Выберите студента из списка и подтвердите присутствие.</p>
+                <h2 class="card-title" id="t-manual-title">Отметка студента</h2>
+                <p class="card-desc" id="t-manual-desc">Выберите студента из списка и подтвердите присутствие.</p>
               </div>
             </div>
 
@@ -455,7 +574,7 @@
 
             <div class="selected-box">
               <div>
-                <div style="font-size:12px; font-weight:700; color:var(--text-muted);">ВЫБРАН СТУДЕНТ</div>
+                <div style="font-size:12px; font-weight:700; color:var(--text-muted);" id="t-sel-label">ВЫБРАН СТУДЕНТ</div>
                 <div style="font-size:16px; font-weight:800;" id="t-sel-name">— Не выбран —</div>
                 <div class="mono" style="font-size:12.5px; color:var(--text-muted);" id="t-sel-meta">ID: — • Группа: —</div>
               </div>
@@ -464,39 +583,66 @@
               </button>
             </div>
           </section>
+
+          <!-- ДВА ВОПРОСА -->
+          <section class="card" id="sec-quiz">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title" id="t-quiz-title">Контрольные вопросы (2)</h2>
+                <p class="card-desc" id="t-quiz-desc">Выберите варианты ответа и нажмите проверку.</p>
+              </div>
+            </div>
+
+            <div class="quiz-item">
+              <div class="quiz-q" id="q1-q">1. Через сколько минут после начала пары отметка считается опозданием?</div>
+              <label class="quiz-opt"><input type="radio" name="q1" value="0" /> <span id="q1-o1">Через 5 минут</span></label>
+              <label class="quiz-opt"><input type="radio" name="q1" value="1" /> <span id="q1-o2">Спустя 10 и более минут</span></label>
+              <label class="quiz-opt"><input type="radio" name="q1" value="0" /> <span id="q1-o3">Через 45 минут</span></label>
+            </div>
+
+            <div class="quiz-item">
+              <div class="quiz-q" id="q2-q">2. Какой статус отображается после 13:15?</div>
+              <label class="quiz-opt"><input type="radio" name="q2" value="0" /> <span id="q2-o1">Большая перемена</span></label>
+              <label class="quiz-opt"><input type="radio" name="q2" value="0" /> <span id="q2-o2">Начало 2-й пары</span></label>
+              <label class="quiz-opt"><input type="radio" name="q2" value="1" /> <span id="q2-o3">Учебный день завершён / После 13:15</span></label>
+            </div>
+
+            <button class="btn btn-primary btn-sm" id="t-btn-quiz" onclick="checkQuiz()">Проверить ответы</button>
+            <div class="quiz-feedback" id="quiz-out"></div>
+          </section>
         </div>
 
         <div>
-          <section class="card">
+          <section class="card" id="sec-qr">
             <div class="card-header">
               <div>
-                <h2 class="card-title">QR-код страницы студента</h2>
-                <p class="card-desc">Ведёт на этот сайт с параметром отметки студента.</p>
+                <h2 class="card-title" id="t-qr-title">QR-код страницы студента</h2>
+                <p class="card-desc" id="t-qr-desc">Ведёт на этот сайт с параметром отметки студента.</p>
               </div>
             </div>
 
             <div class="qr-wrapper">
               <div id="qrcode-box"></div>
-              <div class="token-badge mono" id="qr-token-label">Токен: PC-2026-8492</div>
+              <div class="token-badge mono" id="qr-token-label">Токен сессии: PC-2026-8492</div>
 
               <div class="link-hint">
-                <strong>Ссылка в QR-коде:</strong><br>
+                <strong id="t-qr-link-lbl">Ссылка в QR-коде:</strong><br>
                 <a id="qr-direct-link" href="#" target="_blank" class="mono" style="color:var(--primary); font-weight:700;">Загрузка...</a>
               </div>
 
               <div class="qr-actions">
-                <button class="btn btn-outline btn-sm" onclick="refreshToken()">Обновить токен</button>
-                <button class="btn btn-outline btn-sm" onclick="downloadQRImage()">Скачать PNG</button>
-                <button class="btn btn-primary btn-sm" onclick="openMobilePreview()">Открыть форму студента</button>
+                <button class="btn btn-outline btn-sm" id="t-btn-refresh" onclick="refreshToken()">Обновить токен</button>
+                <button class="btn btn-outline btn-sm" id="t-btn-png" onclick="downloadQRImage()">Скачать PNG</button>
+                <button class="btn btn-primary btn-sm" id="t-btn-mobile" onclick="openMobilePreview()">Открыть форму студента</button>
               </div>
             </div>
           </section>
 
-          <section class="card">
+          <section class="card" id="sec-schedule">
             <div class="card-header">
               <div>
-                <h2 class="card-title">Расписание (08:00 – 13:15)</h2>
-                <p class="card-desc">Правило: первые 10 минут пары — «Вовремя», далее — «Опоздание».</p>
+                <h2 class="card-title" id="t-sched-title">Расписание (08:00 – 13:15)</h2>
+                <p class="card-desc" id="t-sched-desc">Правило: первые 10 минут пары — «Вовремя», далее — «Опоздание».</p>
               </div>
             </div>
             <div class="schedule-list" id="schedule-list"></div>
@@ -508,17 +654,23 @@
 
   <div class="mobile-portal">
     <div class="mobile-card">
-      <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px;">
-        <div class="brand-logo" style="width:40px; height:40px; font-size:16px;">PC</div>
-        <div>
-          <span class="brand-badge">Отметка по QR-коду</span>
-          <h2 style="font-size:19px; font-weight:800; margin-top:2px;">PulseCheck EDU</h2>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:16px;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div class="brand-logo" style="width:40px; height:40px; font-size:16px;">PC</div>
+          <div>
+            <span class="brand-badge" id="m-badge">Отметка по QR-коду</span>
+            <h2 style="font-size:19px; font-weight:800; margin-top:2px;">PulseCheck EDU</h2>
+          </div>
         </div>
+        <button class="lang-icon-btn" id="m-lang-btn" onclick="toggleLang()">
+          <span>🌐</span>
+          <span id="m-lang-label">РУС → ҚАЗ</span>
+        </button>
       </div>
 
       <div style="background:var(--bg-page); padding:12px 14px; border-radius:12px; border:1px solid var(--border); margin-bottom:16px; display:flex; justify-content:space-between; align-items:center;">
         <div>
-          <div style="font-size:12px; color:var(--text-muted); font-weight:700;">ТЕКУЩИЙ СТАТУС</div>
+          <div style="font-size:12px; color:var(--text-muted); font-weight:700;" id="m-status-lbl">ТЕКУЩИЙ СТАТУС</div>
           <div style="font-size:14px; font-weight:800;" id="m-period-text">1-я пара • Вовремя</div>
         </div>
         <div class="mono" style="font-size:16px; font-weight:700;" id="m-clock-text">08:05</div>
@@ -526,7 +678,7 @@
 
       <div id="mobile-form-area">
         <div class="pill-group" id="m-group-filters">
-          <button class="filter-pill active" onclick="filterMobileGroup('ALL', this)">Все</button>
+          <button class="filter-pill active" id="m-flt-all" onclick="filterMobileGroup('ALL', this)">Все</button>
           <button class="filter-pill" onclick="filterMobileGroup('ИС-26-01', this)">ИС-26-01</button>
           <button class="filter-pill" onclick="filterMobileGroup('ИС-26-02', this)">ИС-26-02</button>
           <button class="filter-pill" onclick="filterMobileGroup('ИС-26-03', this)">ИС-26-03</button>
@@ -543,10 +695,10 @@
 
       <div class="success-banner" id="m-success-box">
         <div style="font-size:40px; margin-bottom:8px;">✓</div>
-        <h3 style="font-size:19px; font-weight:800; color:var(--primary);">Вы успешно отмечены!</h3>
+        <h3 style="font-size:19px; font-weight:800; color:var(--primary);" id="m-ok-title">Вы успешно отмечены!</h3>
         <p style="font-size:14px; margin-top:6px; font-weight:700;" id="m-success-student">—</p>
         <p style="font-size:13px; color:var(--text-muted); margin-top:4px;" id="m-success-details">—</p>
-        <button class="btn btn-outline btn-sm" style="margin-top:16px;" onclick="resetMobileForm()">
+        <button class="btn btn-outline btn-sm" style="margin-top:16px;" id="m-btn-again" onclick="resetMobileForm()">
           Отметить другого студента
         </button>
       </div>
@@ -556,6 +708,183 @@
   <div class="toast" id="toast"></div>
 
   <script>
+    const I18N = {
+      ru: {
+        title: 'PulseCheck EDU — Система контроля посещаемости',
+        langSwitch: 'РУС → ҚАЗ',
+        pnavLog: 'Журнал', pnavManual: 'Отметка', pnavQr: 'QR-код', pnavSched: 'Расписание', pnavQuiz: 'Вопросы (2)',
+        badge: 'GitHub Pages',
+        sub: 'Смена 08:00 – 13:15 • Локальное хранилище браузера',
+        timeLabel: 'Время:',
+        simLive: 'Реальное',
+        simLate: '08:25 (Опозд.)',
+        simBreak: '09:40 (Перемена)',
+        logTitle: 'Журнал посещаемости',
+        logDesc: 'Сохраняется в localStorage этого браузера; при открытии в другой вкладке обновляется сразу.',
+        btnDemo: '+ Демо',
+        btnClear: 'Очистить',
+        btnCsv: 'Скачать CSV',
+        fltAll: 'Все группы (75)',
+        statTotal: 'Всего студентов',
+        statOntime: 'Вовремя',
+        statLate: 'Опоздали',
+        statRate: 'Явка',
+        thId: 'ID',
+        thName: 'ФИО студента',
+        thGroup: 'Группа',
+        thPair: 'Пара',
+        thTime: 'Время',
+        thStatus: 'Статус',
+        emptyLog: 'Отметок пока нет. Отметьте студента или нажмите «+ Демо».',
+        manualTitle: 'Отметка студента',
+        manualDesc: 'Выберите студента из списка и подтвердите присутствие.',
+        searchPh: 'Поиск по фамилии или ID...',
+        selLabel: 'ВЫБРАН СТУДЕНТ',
+        noneSelected: '— Не выбран —',
+        metaNone: 'ID: — • Группа: —',
+        metaPrefix: 'ID',
+        groupPrefix: 'Группа',
+        confirmBtn: 'Отметить студента',
+        quizTitle: 'Контрольные вопросы (2)',
+        quizDesc: 'Выберите варианты ответа и нажмите проверку.',
+        q1Q: '1. Через сколько минут после начала пары отметка считается опозданием?',
+        q1O1: 'Через 5 минут',
+        q1O2: 'Спустя 10 и более минут',
+        q1O3: 'Через 45 минут',
+        q2Q: '2. Какой статус отображается после 13:15?',
+        q2O1: 'Большая перемена',
+        q2O2: 'Начало 2-й пары',
+        q2O3: 'Учебный день завершён / После 13:15',
+        btnQuiz: 'Проверить ответы',
+        quizResult: (ok) => `Правильных ответов: ${ok} из 2`,
+        qrTitle: 'QR-код страницы студента',
+        qrDesc: 'Ведёт на этот сайт с параметром отметки студента.',
+        tokenPrefix: 'Токен сессии',
+        qrLinkLbl: 'Ссылка в QR-коде:',
+        btnRefresh: 'Обновить токен',
+        btnPng: 'Скачать PNG',
+        btnMobile: 'Открыть форму студента',
+        schedTitle: 'Расписание (08:00 – 13:15)',
+        schedDesc: 'Правило: первые 10 минут пары — «Вовремя», далее — «Опоздание».',
+        mBadge: 'Отметка по QR-коду',
+        mStatusLbl: 'ТЕКУЩИЙ СТАТУС',
+        mFltAll: 'Все',
+        mSearchPh: 'Введите вашу фамилию...',
+        mSubmit: 'Подтвердить моё присутствие',
+        mOkTitle: 'Вы успешно отмечены!',
+        mAgain: 'Отметить другого студента',
+        beforePair: 'До начала пар',
+        endedDay: 'Учебный день завершён',
+        afterTime: 'После 13:15',
+        ontime: 'Вовремя',
+        late: 'Опоздание',
+        p1: '1-я пара',
+        p2: '2-я пара',
+        p3: '3-я пара',
+        b1: 'Перемена (10 мин)',
+        b2: 'Большая перемена (20 мин)',
+        p1Det: '45 + 5 + 45 мин',
+        b1Det: 'Отдых после 1-й пары',
+        b2Det: 'Отдых после 2-й пары',
+        toastToken: 'Новый QR-токен: ',
+        toastExpired: 'Токен QR-кода устарел — обновите код на странице преподавателя.',
+        toastNotFound: 'Студент не найден',
+        toastDup: (name, pair) => `${name} уже отмечен(а) на интервале «${pair}»`,
+        toastMarked: (name, st) => `Отмечен(а): ${name} (${st})`,
+        toastDemo: 'Демонстрационные записи добавлены',
+        toastCleared: 'Журнал очищен',
+        toastNoExport: 'Нет данных для экспорта',
+        detailsFmt: (pair, time, st) => `${pair} • Время: ${time} • Статус: ${st}`
+      },
+      kk: {
+        title: 'PulseCheck EDU — Қатысуды бақылау жүйесі',
+        langSwitch: 'ҚАЗ → РУС',
+        pnavLog: 'Журнал', pnavManual: 'Белгілеу', pnavQr: 'QR-код', pnavSched: 'Кесте', pnavQuiz: 'Сұрақтар (2)',
+        badge: 'GitHub Pages',
+        sub: 'Ауысым 08:00 – 13:15 • Браузердің жергілікті жады',
+        timeLabel: 'Уақыт:',
+        simLive: 'Нақты',
+        simLate: '08:25 (Кешігу)',
+        simBreak: '09:40 (Үзіліс)',
+        logTitle: 'Қатысу журналы',
+        logDesc: 'Осы браузердің localStorage жадында сақталады; басқа қойындыда бірден жаңарады.',
+        btnDemo: '+ Демо',
+        btnClear: 'Тазалау',
+        btnCsv: 'CSV жүктеу',
+        fltAll: 'Барлық топ (75)',
+        statTotal: 'Барлық студент',
+        statOntime: 'Уақытында',
+        statLate: 'Кешіккені',
+        statRate: 'Қатысу үлесі',
+        thId: 'ID',
+        thName: 'Аты-жөні',
+        thGroup: 'Топ',
+        thPair: 'Пар',
+        thTime: 'Уақыты',
+        thStatus: 'Күйі',
+        emptyLog: 'Жазбалар әзірге жоқ. Студентті белгілеңіз немесе «+ Демо» басыңыз.',
+        manualTitle: 'Студентті белгілеу',
+        manualDesc: 'Тізімнен студентті таңдап, қатысуын растаңыз.',
+        searchPh: 'Аты-жөні немесе ID бойынша іздеу...',
+        selLabel: 'ТАҢДАЛҒАН СТУДЕНТ',
+        noneSelected: '— Таңдалмаған —',
+        metaNone: 'ID: — • Топ: —',
+        metaPrefix: 'ID',
+        groupPrefix: 'Топ',
+        confirmBtn: 'Студентті белгілеу',
+        quizTitle: 'Бақылау сұрақтары (2)',
+        quizDesc: 'Жауап нұсқаларын таңдап, тексеру батырмасын басыңыз.',
+        q1Q: '1. Пар басталғаннан кейін неше минуттан соң кешігу саналады?',
+        q1O1: '5 минуттан кейін',
+        q1O2: '10 және одан көп минуттан кейін',
+        q1O3: '45 минуттан кейін',
+        q2Q: '2. 13:15-тен кейін қандай күй көрсетіледі?',
+        q2O1: 'Үлкен үзіліс',
+        q2O2: '2-пардың басталуы',
+        q2O3: 'Оқу күні аяқталды / 13:15-тен кейін',
+        btnQuiz: 'Жауапты тексеру',
+        quizResult: (ok) => `Дұрыс жауап: 2-ден ${ok}`,
+        qrTitle: 'Студент бетінің QR-коды',
+        qrDesc: 'Студентті белгілеу параметрімен осы сайтқа ашады.',
+        tokenPrefix: 'Сессия токені',
+        qrLinkLbl: 'QR-кодтағы сілтеме:',
+        btnRefresh: 'Токенді жаңарту',
+        btnPng: 'PNG жүктеу',
+        btnMobile: 'Студент формасын ашу',
+        schedTitle: 'Кесте (08:00 – 13:15)',
+        schedDesc: 'Ереже: пар басталғаннан кейінгі алғашқы 10 минут — «Уақытында», кейін — «Кешігу».',
+        mBadge: 'QR-код арқылы белгілеу',
+        mStatusLbl: 'АҒЫМДАҒЫ КҮЙ',
+        mFltAll: 'Барлығы',
+        mSearchPh: 'Тегіңізді енгізіңіз...',
+        mSubmit: 'Қатысуымды растау',
+        mOkTitle: 'Сіз сәтті белгілендіңіз!',
+        mAgain: 'Басқа студентті белгілеу',
+        beforePair: 'Сабақ басталғанға дейін',
+        endedDay: 'Оқу күні аяқталды',
+        afterTime: '13:15-тен кейін',
+        ontime: 'Уақытында',
+        late: 'Кешігу',
+        p1: '1-пар',
+        p2: '2-пар',
+        p3: '3-пар',
+        b1: 'Үзіліс (10 мин)',
+        b2: 'Үлкен үзіліс (20 мин)',
+        p1Det: '45 + 5 + 45 мин',
+        b1Det: '1-пардан кейінгі үзіліс',
+        b2Det: '2-пардан кейінгі үзіліс',
+        toastToken: 'Жаңа QR-токен: ',
+        toastExpired: 'QR-код токені ескірген — оқытушы бетінде кодты жаңартыңыз.',
+        toastNotFound: 'Студент табылмады',
+        toastDup: (name, pair) => `${name} «${pair}» аралығында белгіленген`,
+        toastMarked: (name, st) => `Белгіленді: ${name} (${st})`,
+        toastDemo: 'Демо жазбалар қосылды',
+        toastCleared: 'Журнал тазаланды',
+        toastNoExport: 'Экспорттауға дерек жоқ',
+        detailsFmt: (pair, time, st) => `${pair} • Уақыты: ${time} • Күйі: ${st}`
+      }
+    };
+
     const GROUPS = ['ИС-26-01', 'ИС-26-02', 'ИС-26-03'];
     const FIRST_NAMES = [
       'Алихан', 'Аружан', 'Нурислам', 'Айдана', 'Санжар',
@@ -582,18 +911,19 @@
       }
     });
 
-    const SCHEDULE = [
-      { id: 'P1', type: 'pair', label: '1-я пара', detail: '45 + 5 + 45 мин', start: 8 * 60, end: 9 * 60 + 35 },
-      { id: 'B1', type: 'break', label: 'Перемена (10 мин)', detail: 'Отдых после 1-й пары', start: 9 * 60 + 35, end: 9 * 60 + 45 },
-      { id: 'P2', type: 'pair', label: '2-я пара', detail: '45 + 5 + 45 мин', start: 9 * 60 + 45, end: 11 * 60 + 20 },
-      { id: 'B2', type: 'break', label: 'Большая перемена (20 мин)', detail: 'Отдых после 2-й пары', start: 11 * 60 + 20, end: 11 * 60 + 40 },
-      { id: 'P3', type: 'pair', label: '3-я пара', detail: '45 + 5 + 45 мин', start: 11 * 60 + 40, end: 13 * 60 + 15 }
+    const SCHEDULE_META = [
+      { id: 'P1', type: 'pair', labelKey: 'p1', detailKey: 'p1Det', start: 8 * 60, end: 9 * 60 + 35 },
+      { id: 'B1', type: 'break', labelKey: 'b1', detailKey: 'b1Det', start: 9 * 60 + 35, end: 9 * 60 + 45 },
+      { id: 'P2', type: 'pair', labelKey: 'p2', detailKey: 'p1Det', start: 9 * 60 + 45, end: 11 * 60 + 20 },
+      { id: 'B2', type: 'break', labelKey: 'b2', detailKey: 'b2Det', start: 11 * 60 + 20, end: 11 * 60 + 40 },
+      { id: 'P3', type: 'pair', labelKey: 'p3', detailKey: 'p1Det', start: 11 * 60 + 40, end: 13 * 60 + 15 }
     ];
 
     const STORAGE_KEYS = {
       records: 'pulsecheck_gh_records_v1',
       token: 'pulsecheck_gh_token_v1',
-      timeMode: 'pulsecheck_gh_time_mode_v1'
+      timeMode: 'pulsecheck_gh_time_mode_v1',
+      lang: 'pulsecheck_gh_lang_v1'
     };
 
     const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('pulsecheck_gh_sync') : null;
@@ -606,6 +936,9 @@
       document.body.classList.add('is-mobile-student');
     }
 
+    let currentLang = localStorage.getItem(STORAGE_KEYS.lang) || 'ru';
+    if (!I18N[currentLang]) currentLang = 'ru';
+
     let appState = {
       token: localStorage.getItem(STORAGE_KEYS.token) || 'PC-2026-8492',
       timeMode: localStorage.getItem(STORAGE_KEYS.timeMode) || '08:05',
@@ -617,6 +950,134 @@
     let mobileGroupFilter = 'ALL';
     let teacherSelectedId = null;
     let mobileSelectedId = null;
+    let lastMobileRecord = null;
+    let lastQuizScore = null;
+
+    function tStr(key) {
+      return (I18N[currentLang] && I18N[currentLang][key]) || I18N.ru[key] || key;
+    }
+
+    function localizePairCode(code) {
+      const map = { P1: 'p1', P2: 'p2', P3: 'p3', B1: 'b1', B2: 'b2', before: 'beforePair', ended: 'endedDay' };
+      return tStr(map[code] || code);
+    }
+
+    function localizeStatusCode(code) {
+      const map = { ontime: 'ontime', late: 'late', after: 'afterTime' };
+      return tStr(map[code] || code);
+    }
+
+    function applyTranslations() {
+      document.documentElement.lang = currentLang;
+      document.title = tStr('title');
+
+      const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      const setPh = (id, val) => { const el = document.getElementById(id); if (el) el.placeholder = val; };
+
+      setText('lang-label-top', tStr('langSwitch'));
+      setText('m-lang-label', tStr('langSwitch'));
+      setText('pnav-log', tStr('pnavLog'));
+      setText('pnav-manual', tStr('pnavManual'));
+      setText('pnav-qr', tStr('pnavQr'));
+      setText('pnav-sched', tStr('pnavSched'));
+      setText('pnav-quiz', tStr('pnavQuiz'));
+
+      setText('t-badge', tStr('badge'));
+      setText('t-sub', tStr('sub'));
+      setText('t-time-label', tStr('timeLabel'));
+      setText('sim-live', tStr('simLive'));
+      setText('sim-late', tStr('simLate'));
+      setText('sim-break', tStr('simBreak'));
+      setText('t-log-title', tStr('logTitle'));
+      setText('t-log-desc', tStr('logDesc'));
+      setText('t-btn-demo', tStr('btnDemo'));
+      setText('t-btn-clear', tStr('btnClear'));
+      setText('t-btn-csv', tStr('btnCsv'));
+      setText('flt-all', tStr('fltAll'));
+      setText('t-stat-total', tStr('statTotal'));
+      setText('t-stat-ontime', tStr('statOntime'));
+      setText('t-stat-late', tStr('statLate'));
+      setText('t-stat-rate', tStr('statRate'));
+      setText('th-id', tStr('thId'));
+      setText('th-name', tStr('thName'));
+      setText('th-group', tStr('thGroup'));
+      setText('th-pair', tStr('thPair'));
+      setText('th-time', tStr('thTime'));
+      setText('th-status', tStr('thStatus'));
+      setText('t-manual-title', tStr('manualTitle'));
+      setText('t-manual-desc', tStr('manualDesc'));
+      setPh('teacher-search', tStr('searchPh'));
+      setText('t-sel-label', tStr('selLabel'));
+      setText('t-confirm-btn', tStr('confirmBtn'));
+
+      setText('t-quiz-title', tStr('quizTitle'));
+      setText('t-quiz-desc', tStr('quizDesc'));
+      setText('q1-q', tStr('q1Q'));
+      setText('q1-o1', tStr('q1O1'));
+      setText('q1-o2', tStr('q1O2'));
+      setText('q1-o3', tStr('q1O3'));
+      setText('q2-q', tStr('q2Q'));
+      setText('q2-o1', tStr('q2O1'));
+      setText('q2-o2', tStr('q2O2'));
+      setText('q2-o3', tStr('q2O3'));
+      setText('t-btn-quiz', tStr('btnQuiz'));
+      if (lastQuizScore !== null) {
+        setText('quiz-out', tStr('quizResult')(lastQuizScore));
+      }
+
+      setText('t-qr-title', tStr('qrTitle'));
+      setText('t-qr-desc', tStr('qrDesc'));
+      setText('t-qr-link-lbl', tStr('qrLinkLbl'));
+      setText('t-btn-refresh', tStr('btnRefresh'));
+      setText('t-btn-png', tStr('btnPng'));
+      setText('t-btn-mobile', tStr('btnMobile'));
+      setText('t-sched-title', tStr('schedTitle'));
+      setText('t-sched-desc', tStr('schedDesc'));
+
+      setText('m-badge', tStr('mBadge'));
+      setText('m-status-lbl', tStr('mStatusLbl'));
+      setText('m-flt-all', tStr('mFltAll'));
+      setPh('m-search', tStr('mSearchPh'));
+      setText('m-submit-btn', tStr('mSubmit'));
+      setText('m-ok-title', tStr('mOkTitle'));
+      setText('m-btn-again', tStr('mAgain'));
+
+      if (teacherSelectedId) {
+        const st = STUDENTS.find(s => s.id === teacherSelectedId);
+        if (st) {
+          setText('t-sel-name', st.name);
+          setText('t-sel-meta', `${tStr('metaPrefix')}: ${st.id} • ${tStr('groupPrefix')}: ${st.group}`);
+        }
+      } else {
+        setText('t-sel-name', tStr('noneSelected'));
+        setText('t-sel-meta', tStr('metaNone'));
+      }
+
+      if (lastMobileRecord) {
+        setText('m-success-student', `${lastMobileRecord.name} (${lastMobileRecord.group})`);
+        setText('m-success-details', tStr('detailsFmt')(
+          localizePairCode(lastMobileRecord.pairCode),
+          lastMobileRecord.time,
+          localizeStatusCode(lastMobileRecord.statusCode)
+        ));
+      }
+
+      setText('qr-token-label', `${tStr('tokenPrefix')}: ${appState.token}`);
+    }
+
+    function toggleLang() {
+      currentLang = currentLang === 'ru' ? 'kk' : 'ru';
+      localStorage.setItem(STORAGE_KEYS.lang, currentLang);
+      if (channel) channel.postMessage({ type: 'lang', lang: currentLang });
+      renderAllUI();
+    }
+
+    function checkQuiz() {
+      const a1 = document.querySelector('input[name="q1"]:checked')?.value === '1' ? 1 : 0;
+      const a2 = document.querySelector('input[name="q2"]:checked')?.value === '1' ? 1 : 0;
+      lastQuizScore = a1 + a2;
+      document.getElementById('quiz-out').textContent = tStr('quizResult')(lastQuizScore);
+    }
 
     function getStudentQrUrl(tok) {
       const cleanUrl = `${window.location.origin}${window.location.pathname}`;
@@ -628,7 +1089,7 @@
       localStorage.setItem(STORAGE_KEYS.timeMode, appState.timeMode);
       localStorage.setItem(STORAGE_KEYS.records, JSON.stringify(appState.records));
       if (notifyChannel && channel) {
-        channel.postMessage({ type: 'sync' });
+        channel.postMessage({ type: 'sync', lang: currentLang });
       }
     }
 
@@ -636,6 +1097,8 @@
       appState.token = localStorage.getItem(STORAGE_KEYS.token) || appState.token;
       appState.timeMode = localStorage.getItem(STORAGE_KEYS.timeMode) || appState.timeMode;
       appState.records = JSON.parse(localStorage.getItem(STORAGE_KEYS.records) || '[]');
+      const savedLang = localStorage.getItem(STORAGE_KEYS.lang);
+      if (savedLang && I18N[savedLang]) currentLang = savedLang;
       renderAllUI();
     }
 
@@ -651,27 +1114,27 @@
     function evaluateTimeStatus(t) {
       const totalMins = t.hours * 60 + t.minutes;
       if (totalMins < 8 * 60) {
-        return { code: 'before', pairLabel: 'До начала пар', statusText: 'Вовремя', badgeClass: 'period-pill', statusClass: 'status-ontime' };
+        return { code: 'before', pairCode: 'before', statusCode: 'ontime', badgeClass: 'period-pill', statusClass: 'status-ontime' };
       }
       if (totalMins > 13 * 60 + 15) {
-        return { code: 'ended', pairLabel: 'Учебный день завершён', statusText: 'После 13:15', badgeClass: 'period-pill ended', statusClass: 'status-after' };
+        return { code: 'ended', pairCode: 'ended', statusCode: 'after', badgeClass: 'period-pill ended', statusClass: 'status-after' };
       }
-      for (const slot of SCHEDULE) {
+      for (const slot of SCHEDULE_META) {
         if (totalMins >= slot.start && totalMins < slot.end) {
           if (slot.type === 'break') {
-            return { code: slot.id, pairLabel: slot.label, statusText: 'Вовремя', badgeClass: 'period-pill break', statusClass: 'status-ontime' };
+            return { code: slot.id, pairCode: slot.id, statusCode: 'ontime', badgeClass: 'period-pill break', statusClass: 'status-ontime' };
           }
           const isLate = (totalMins - slot.start) > 10;
           return {
             code: slot.id,
-            pairLabel: slot.label,
-            statusText: isLate ? 'Опоздание' : 'Вовремя',
+            pairCode: slot.id,
+            statusCode: isLate ? 'late' : 'ontime',
             badgeClass: isLate ? 'period-pill late' : 'period-pill',
             statusClass: isLate ? 'status-late' : 'status-ontime'
           };
         }
       }
-      return { code: 'ended', pairLabel: 'Учебный день завершён', statusText: 'После 13:15', badgeClass: 'period-pill ended', statusClass: 'status-after' };
+      return { code: 'ended', pairCode: 'ended', statusCode: 'after', badgeClass: 'period-pill ended', statusClass: 'status-after' };
     }
 
     function updateClocks() {
@@ -680,12 +1143,19 @@
       const fullTime = `${pad(t.hours)}:${pad(t.minutes)}:${pad(t.seconds)}`;
       const shortTime = `${pad(t.hours)}:${pad(t.minutes)}`;
       const st = evaluateTimeStatus(t);
+      const statusLabel = `${localizePairCode(st.pairCode)} • ${localizeStatusCode(st.statusCode)}`;
+
+      const stickyClock = document.getElementById('sticky-clock');
+      if (stickyClock) {
+        stickyClock.textContent = fullTime;
+        document.getElementById('sticky-period').textContent = statusLabel;
+      }
 
       const clockEl = document.getElementById('clock-display');
       if (clockEl) {
         clockEl.textContent = fullTime;
         const badge = document.getElementById('period-badge');
-        badge.textContent = `${st.pairLabel} • ${st.statusText}`;
+        badge.textContent = statusLabel;
         badge.className = st.badgeClass;
         renderSchedule(st.code);
       }
@@ -693,7 +1163,7 @@
       const mClockEl = document.getElementById('m-clock-text');
       if (mClockEl) {
         mClockEl.textContent = shortTime;
-        document.getElementById('m-period-text').textContent = `${st.pairLabel} • ${st.statusText}`;
+        document.getElementById('m-period-text').textContent = statusLabel;
       }
     }
 
@@ -702,7 +1172,7 @@
       if (!box) return;
 
       const qrUrl = getStudentQrUrl(appState.token);
-      document.getElementById('qr-token-label').textContent = `Токен сессии: ${appState.token}`;
+      document.getElementById('qr-token-label').textContent = `${tStr('tokenPrefix')}: ${appState.token}`;
       const linkEl = document.getElementById('qr-direct-link');
       linkEl.textContent = qrUrl;
       linkEl.href = qrUrl;
@@ -730,7 +1200,7 @@
       appState.token = `PC-2026-${rand}`;
       persistState(true);
       renderQRCode();
-      showToast(`Новый QR-токен: ${appState.token}`);
+      showToast(tStr('toastToken') + appState.token);
     }
 
     function downloadQRImage() {
@@ -760,13 +1230,13 @@
 
     function saveCheckin(studentId, tokenToVerify = null) {
       if (tokenToVerify && tokenToVerify !== appState.token) {
-        showToast('Токен QR-кода устарел — обновите код на странице преподавателя.');
+        showToast(tStr('toastExpired'));
         return null;
       }
 
       const student = STUDENTS.find(s => s.id === studentId);
       if (!student) {
-        showToast('Студент не найден');
+        showToast(tStr('toastNotFound'));
         return null;
       }
 
@@ -776,10 +1246,10 @@
       const evalRes = evaluateTimeStatus(t);
 
       const duplicate = appState.records.some(
-        r => r.id === student.id && r.pairLabel === evalRes.pairLabel
+        r => r.id === student.id && r.pairCode === evalRes.pairCode
       );
       if (duplicate) {
-        showToast(`${student.name} уже отмечен(а) на интервале «${evalRes.pairLabel}»`);
+        showToast(tStr('toastDup')(student.name, localizePairCode(evalRes.pairCode)));
         return null;
       }
 
@@ -787,9 +1257,9 @@
         id: student.id,
         name: student.name,
         group: student.group,
-        pairLabel: evalRes.pairLabel,
+        pairCode: evalRes.pairCode,
         time: timeStr,
-        statusText: evalRes.statusText,
+        statusCode: evalRes.statusCode,
         statusClass: evalRes.statusClass
       };
 
@@ -838,15 +1308,21 @@
       if (!mobileSelectedId) return;
       const record = saveCheckin(mobileSelectedId, urlToken);
       if (record) {
+        lastMobileRecord = record;
         document.getElementById('mobile-form-area').style.display = 'none';
         document.getElementById('m-success-student').textContent = `${record.name} (${record.group})`;
-        document.getElementById('m-success-details').textContent = `${record.pairLabel} • Время: ${record.time} • Статус: ${record.statusText}`;
+        document.getElementById('m-success-details').textContent = tStr('detailsFmt')(
+          localizePairCode(record.pairCode),
+          record.time,
+          localizeStatusCode(record.statusCode)
+        );
         document.getElementById('m-success-box').classList.add('show');
       }
     }
 
     function resetMobileForm() {
       mobileSelectedId = null;
+      lastMobileRecord = null;
       document.getElementById('m-submit-btn').disabled = true;
       document.getElementById('m-success-box').classList.remove('show');
       document.getElementById('mobile-form-area').style.display = 'block';
@@ -878,7 +1354,7 @@
       const st = STUDENTS.find(s => s.id === id);
       if (st) {
         document.getElementById('t-sel-name').textContent = st.name;
-        document.getElementById('t-sel-meta').textContent = `ID: ${st.id} • Группа: ${st.group}`;
+        document.getElementById('t-sel-meta').textContent = `${tStr('metaPrefix')}: ${st.id} • ${tStr('groupPrefix')}: ${st.group}`;
         document.getElementById('t-confirm-btn').disabled = false;
       }
       renderTeacherStudentList();
@@ -888,7 +1364,7 @@
       if (!teacherSelectedId) return;
       const record = saveCheckin(teacherSelectedId, null);
       if (record) {
-        showToast(`Отмечен(а): ${record.name} (${record.statusText})`);
+        showToast(tStr('toastMarked')(record.name, localizeStatusCode(record.statusCode)));
       }
     }
 
@@ -916,7 +1392,7 @@
       document.getElementById('stat-rate').textContent = `${Math.round((unique / totalPool) * 100)}%`;
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:24px;">Отметок пока нет. Отметьте студента или нажмите «+ Демо».</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:24px;">${tStr('emptyLog')}</td></tr>`;
         return;
       }
 
@@ -925,33 +1401,33 @@
           <td class="mono" style="font-weight:700;">${r.id}</td>
           <td style="font-weight:700;">${r.name}</td>
           <td>${r.group}</td>
-          <td>${r.pairLabel}</td>
+          <td>${localizePairCode(r.pairCode)}</td>
           <td class="mono">${r.time}</td>
-          <td><span class="status-badge ${r.statusClass}">${r.statusText}</span></td>
+          <td><span class="status-badge ${r.statusClass}">${localizeStatusCode(r.statusCode)}</span></td>
         </tr>
       `).join('');
     }
 
     function seedDemoRecords() {
       const sample = [
-        { idx: 0, time: '08:03', pairLabel: '1-я пара', statusText: 'Вовремя', statusClass: 'status-ontime' },
-        { idx: 1, time: '08:06', pairLabel: '1-я пара', statusText: 'Вовремя', statusClass: 'status-ontime' },
-        { idx: 26, time: '08:08', pairLabel: '1-я пара', statusText: 'Вовремя', statusClass: 'status-ontime' },
-        { idx: 27, time: '08:19', pairLabel: '1-я пара', statusText: 'Опоздание', statusClass: 'status-late' },
-        { idx: 51, time: '08:04', pairLabel: '1-я пара', statusText: 'Вовремя', statusClass: 'status-ontime' },
-        { idx: 52, time: '08:24', pairLabel: '1-я пара', statusText: 'Опоздание', statusClass: 'status-late' }
+        { idx: 0, time: '08:03', pairCode: 'P1', statusCode: 'ontime', statusClass: 'status-ontime' },
+        { idx: 1, time: '08:06', pairCode: 'P1', statusCode: 'ontime', statusClass: 'status-ontime' },
+        { idx: 26, time: '08:08', pairCode: 'P1', statusCode: 'ontime', statusClass: 'status-ontime' },
+        { idx: 27, time: '08:19', pairCode: 'P1', statusCode: 'late', statusClass: 'status-late' },
+        { idx: 51, time: '08:04', pairCode: 'P1', statusCode: 'ontime', statusClass: 'status-ontime' },
+        { idx: 52, time: '08:24', pairCode: 'P1', statusCode: 'late', statusClass: 'status-late' }
       ];
 
       sample.forEach(item => {
         const st = STUDENTS[item.idx];
-        if (!appState.records.some(r => r.id === st.id && r.pairLabel === item.pairLabel)) {
+        if (!appState.records.some(r => r.id === st.id && r.pairCode === item.pairCode)) {
           appState.records.push({
             id: st.id,
             name: st.name,
             group: st.group,
-            pairLabel: item.pairLabel,
+            pairCode: item.pairCode,
             time: item.time,
-            statusText: item.statusText,
+            statusCode: item.statusCode,
             statusClass: item.statusClass
           });
         }
@@ -959,29 +1435,29 @@
 
       persistState(true);
       renderLog();
-      showToast('Демонстрационные записи добавлены');
+      showToast(tStr('toastDemo'));
     }
 
     function clearRecords() {
       appState.records = [];
       persistState(true);
       renderLog();
-      showToast('Журнал очищен');
+      showToast(tStr('toastCleared'));
     }
 
     function exportCSV() {
       const filtered = appState.records.filter(r => logGroupFilter === 'ALL' || r.group === logGroupFilter);
       if (filtered.length === 0) {
-        showToast('Нет данных для экспорта');
+        showToast(tStr('toastNoExport'));
         return;
       }
-      const headers = ['ID', 'ФИО студента', 'Группа', 'Пара', 'Время', 'Статус'];
-      const rows = filtered.map(r => [r.id, r.name, r.group, r.pairLabel, r.time, r.statusText]);
+      const headers = [tStr('thId'), tStr('thName'), tStr('thGroup'), tStr('thPair'), tStr('thTime'), tStr('thStatus')];
+      const rows = filtered.map(r => [r.id, r.name, r.group, localizePairCode(r.pairCode), r.time, localizeStatusCode(r.statusCode)]);
       const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `PulseCheck_${logGroupFilter}.csv`;
+      a.download = `PulseCheck_${logGroupFilter}_${currentLang.toUpperCase()}.csv`;
       a.click();
     }
 
@@ -991,14 +1467,14 @@
       const pad = n => String(n).padStart(2, '0');
       const fmt = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 
-      listEl.innerHTML = SCHEDULE.map(slot => {
+      listEl.innerHTML = SCHEDULE_META.map(slot => {
         let cls = '';
         if (slot.id === activeCode) cls = slot.type === 'pair' ? 'active-pair' : 'active-break';
         return `
           <div class="sched-row ${cls}">
             <div>
-              <div style="font-weight:700; font-size:14px;">${slot.label}</div>
-              <div style="font-size:12px; color:var(--text-muted);">${slot.detail}</div>
+              <div style="font-weight:700; font-size:14px;">${tStr(slot.labelKey)}</div>
+              <div style="font-size:12px; color:var(--text-muted);">${tStr(slot.detailKey)}</div>
             </div>
             <div class="mono" style="font-weight:700; font-size:13.5px;">${fmt(slot.start)} – ${fmt(slot.end)}</div>
           </div>
@@ -1010,6 +1486,7 @@
       document.querySelectorAll('.sim-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.sim === appState.timeMode);
       });
+      applyTranslations();
       renderQRCode();
       renderLog();
       updateClocks();
@@ -1031,7 +1508,13 @@
     setInterval(updateClocks, 1000);
     window.addEventListener('storage', reloadFromStorage);
     if (channel) {
-      channel.onmessage = reloadFromStorage;
+      channel.onmessage = ev => {
+        if (ev.data && ev.data.lang && I18N[ev.data.lang]) {
+          currentLang = ev.data.lang;
+          localStorage.setItem(STORAGE_KEYS.lang, currentLang);
+        }
+        reloadFromStorage();
+      };
     }
   </script>
 </body>
